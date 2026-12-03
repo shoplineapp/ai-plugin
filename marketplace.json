@@ -8,11 +8,18 @@
   },
   "plugins": [
     {
-      "name": "shopline-plugin",
-      "description": "Use SHOPLINE Admin APIs through guided skills and MCP tools.",
-      "version": "1.0.0",
+      "name": "shopline-asia",
+      "displayName": "SHOPLINE Asia",
+      "description": "Run your business with an AI agent that already knows retail and your SHOPLINE store.",
+      "version": "1.0.1",
       "source": "./",
-      "category": "productivity"
+      "category": "productivity",
+      "keywords": [
+        "Retail & e-commerce",
+        "Sales",
+        "Marketing",
+        "Websites"
+      ]
     }
   ]
 }

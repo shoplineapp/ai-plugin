@@ -1,12 +1,12 @@
 {
   "name": "SHOPLINE",
   "interface": {
-    "displayName": "SHOPLINE"
+    "displayName": "SHOPLINE Asia"
   },
   "plugins": [
     {
-      "name": "shopline-plugin",
-      "version": "1.0.0",
+      "name": "shopline-asia",
+      "version": "1.0.1",
       "source": {
         "source": "local",
         "path": "./"
