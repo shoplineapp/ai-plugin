@@ -1,7 +1,8 @@
 {
-  "name": "shopline-plugin",
-  "version": "1.0.0",
-  "description": "Use SHOPLINE Admin APIs through Agent Skills and the public SHOPLINE MCP server.",
+  "name": "shopline-asia",
+  "displayName": "SHOPLINE Asia",
+  "version": "1.0.1",
+  "description": "Run your business with an AI agent that already knows retail and your SHOPLINE store.",
   "author": {
     "name": "SHOPLINE",
     "url": "https://github.com/shoplineapp"
@@ -9,5 +10,10 @@
   "homepage": "https://github.com/shoplineapp/ai-plugin",
   "repository": "https://github.com/shoplineapp/ai-plugin",
   "license": "MIT",
-  "keywords": ["shopline", "commerce", "mcp", "agent-skills"]
+  "keywords": [
+    "Retail & e-commerce",
+    "Sales",
+    "Marketing",
+    "Websites"
+  ]
 }
