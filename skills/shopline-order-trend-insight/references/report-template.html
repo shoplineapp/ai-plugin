@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>示範商店 雙週業績 × 即時觀察</title>
+<style>
+:root{
+  --blue:#0066FF;--navy:#00142F;--cloud:#F4F7FA;--white:#FFFFFF;
+  --k60:#667E97;--k10:#E6EBF0;--k20:#CCD4DD;--orange:#FF5C00;--yellow:#FFE900;
+  --cyan:#00A9CC;--violet:#8A2BE2;--up:#1F9E6B;--down:#D84C4C;
+  --blue-l:#4D94FF;--blue-xl:#E5F0FF;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--cloud);color:var(--navy)}
+body{font-family:"Roboto","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:14px;line-height:1.55;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
+.num,td.n{font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+.card{background:var(--white);border:1px solid var(--k10);border-radius:14px;box-shadow:0 2px 8px rgba(0,20,47,.06);padding:18px 20px;margin-bottom:13px;min-width:0}
+h1{font-size:30px;font-weight:900;margin:0;line-height:1.25;text-wrap:balance}
+h1 .store{color:var(--blue)}
+h2{font-size:17px;font-weight:900;margin:0 0 4px}
+h3{font-size:16px;font-weight:900;margin:0}
+.muted{color:var(--k60);font-size:13px}
+.muted b,.muted strong{color:var(--navy)}
+/* header */
+.grad{height:4px;border-radius:14px 14px 0 0;background:linear-gradient(90deg,#FFE900 0%,#FFB800 14%,#FF5C00 28%,#E91E63 44%,#8A2BE2 58%,#6A3CE8 70%,#3B82F6 82%,#00D2FF 100%);margin:-18px -20px 14px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.sub{color:var(--blue);font-size:12.5px;letter-spacing:.12em;font-weight:700;margin-top:4px}
+.live{color:var(--up);font-size:13px;display:flex;align-items:center;gap:6px;margin-top:2px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--up);display:inline-block}
+.logo img{height:24px;width:auto;display:block}
+/* notice */
+.notice{background:rgba(255,233,0,.16);border:1px solid #EFE6A0;border-radius:10px;padding:12px 14px;font-size:13.5px;color:var(--navy);margin-bottom:13px}
+.notice p{margin:0 0 4px}.notice p:last-child{margin:0}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:8px}
+.kpi{background:var(--white);border:1px solid var(--k10);border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,20,47,.06);min-width:0}
+.kpi.main{background:linear-gradient(135deg,#EAF2FF,#F7FAFF);border-color:#B3D1FF}
+.kpi .lab{color:var(--k60);font-size:13px}
+.kpi .big{font-size:34px;font-weight:900;line-height:1.2;margin:6px 0 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi.main .big{color:var(--blue)}
+.kpi .cur,.kpi .unit{font-size:15px;color:var(--k60);font-weight:700;margin-right:2px}
+.kpi .unit{margin-left:3px}
+.kpi .mini{font-size:12px;color:var(--k60);line-height:1.5}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.up{color:var(--up);background:#E3F5EC}.pill.down{color:var(--down);background:#FBE9E9}.pill.na{color:var(--k60);background:var(--cloud)}
+.chg{font-size:11px;font-weight:400;color:var(--k60);white-space:nowrap}.chg.up{color:var(--up)}.chg.down{color:var(--down)}
+.logic{color:var(--k60);font-size:12.5px;border-left:3px solid var(--k20);padding:4px 10px;margin:6px 0 13px}
+.logic p{margin:2px 0}
+.insight{margin-top:12px;font-size:13.5px;color:var(--navy);background:var(--cloud);border-radius:10px;padding:8px 12px}
+.insight b{color:var(--blue)}
+/* trend */
+.chartbox{overflow-x:auto;margin-top:10px}
+.bars{display:grid;grid-template-columns:repeat(var(--days,14),minmax(64px,1fr));gap:0;min-width:calc(var(--days,14) * 64px)}
+.bars.wbars{grid-template-columns:repeat(var(--days,9),minmax(68px,1fr));min-width:calc(var(--days,9) * 68px)}
+.wbars .bar{width:62%}
+.bars.flowbars{grid-auto-flow:column dense;grid-template-columns:repeat(var(--days,62),64px);grid-template-rows:auto auto;width:max-content;min-width:0}
+.flowbars .wk{grid-row:1;text-align:left;padding-left:8px;border-left:2px solid var(--k20)}.flowbars .col{grid-row:2}
+.dl .sub{display:block;color:var(--k60);font-size:10.5px}
+details.daily{margin-top:12px;border-top:1px solid var(--k10);padding-top:8px}
+details.daily summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--blue)}
+.wk{font-size:12px;color:var(--k60);font-weight:700;padding-bottom:6px;border-bottom:1px solid var(--k10);text-align:center}
+.wk:first-child{grid-column:span var(--lw,7)}.wk+.wk{grid-column:span var(--tw,7)}
+.col{display:flex;flex-direction:column;align-items:center;padding-top:8px}
+.val{font-size:11px;color:var(--k60);height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.val.peak{color:var(--blue);font-weight:900;font-size:12px}
+.plot{height:120px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.bar{width:76%;border-radius:6px 6px 0 0}
+.bar.lw{background:var(--k20)}.bar.tw{background:var(--blue-l)}.bar.pk{background:var(--blue)}
+.bar.today{background:transparent;border:1.5px dashed var(--blue);border-bottom:0}
+.bar.zero{height:3px!important;background:var(--k20);border-radius:2px}
+.dl{font-size:11px;text-align:center;margin-top:6px;line-height:1.35;color:var(--navy)}
+.dl.we{color:var(--orange);font-weight:700}
+.dl .pkl{display:block;color:var(--blue);font-weight:900}
+.trendfoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--k60)}
+.trendfoot b{color:var(--navy)}
+.hbars{display:none;width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+.hbars td{padding:5px 4px;border-bottom:1px solid var(--k10);vertical-align:middle}
+.hbars .track{background:var(--k10);height:8px;border-radius:4px;overflow:hidden;width:100%;min-width:60px}
+.hbars .fill{height:100%;background:var(--blue)}
+/* fulfillment */
+.lead{font-size:15px;margin:10px 0 14px}
+.todos{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.todo{border:1px solid var(--k10);border-radius:14px;padding:16px;background:var(--white);box-shadow:0 2px 8px rgba(0,20,47,.06);display:flex;flex-direction:column;gap:8px;min-width:0}
+.todo.empty{background:var(--cloud);box-shadow:none}
+.todo.empty .none{font-weight:700;color:var(--k60)}
+.todo .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-weight:900;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tag{background:var(--cloud);color:var(--k60);border-radius:999px;padding:2px 10px;font-size:12px}
+.todo .bigline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.todo .bign{font-size:38px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.todo .bign small{font-size:13px;color:var(--k60);font-weight:700;margin-left:2px}
+.sumpill{background:var(--cloud);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.dist{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12.5px}
+.dist .tr{background:var(--k10);height:10px;border-radius:5px;overflow:hidden}
+.dist .fl{height:100%;background:var(--k20);border-radius:5px}
+.dist .red{color:var(--down);font-weight:700}.dist .red .fl,.dist .fl.red{background:var(--down)}
+.dist .c{text-align:right;font-variant-numeric:tabular-nums}
+.say{border-top:1px dashed var(--k10);padding-top:8px;font-size:13px;color:var(--k60);margin-top:auto}
+.say b{color:var(--blue)}
+.flowhead{border-top:1px solid var(--k10);margin-top:16px;padding-top:14px}
+.flow{display:flex;align-items:stretch;gap:6px;margin-top:10px}
+.step{flex:1 1 0;min-width:120px;display:flex;flex-direction:column;gap:6px}
+.arrow{color:var(--k20);font-size:22px;align-self:center;flex:none}
+.step .nm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;flex-wrap:wrap}
+.sdot{width:20px;height:20px;border-radius:50%;background:var(--k20);color:var(--navy);font-size:11px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.step.cur .sdot{background:var(--blue);color:#fff}
+.sbar{height:12px;border-radius:6px;background:var(--k10);overflow:hidden;display:flex}
+.sbar .a{background:var(--k20)}.step.cur .sbar .a{background:var(--blue)}
+.sbar .b{background:var(--k10)}.step.cur .sbar .b{background:#B3D1FF}
+.step .sn{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.step .sd{font-size:12px;color:var(--k60)}
+.needs{color:var(--down);font-size:11.5px;font-weight:700}
+.outside{border:1px dashed var(--k20);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:13px}
+.outside .l{display:flex;align-items:center;gap:8px}
+.minibar{width:60px;height:6px;background:var(--k10);border-radius:3px;display:inline-block}
+.foot2{font-size:12.5px;color:var(--k60);margin-top:10px}
+/* two-col */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.two .card{margin-bottom:13px}
+.rank{list-style:none;padding:0;margin:10px 0 0}
+.rank li{padding:8px 0;border-bottom:1px solid var(--k10)}
+.rank .row{display:flex;gap:8px;align-items:baseline}
+.rank .no{width:22px;color:var(--k60);font-weight:900;flex:none}
+.rank .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rank .amt{color:var(--k60);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank .rb{height:6px;border-radius:3px;background:var(--blue);margin:6px 0 0 30px}
+.ratio{height:16px;border-radius:8px;overflow:hidden;display:flex;background:var(--orange);margin:12px 0 10px}
+.ratio .m{background:var(--blue)}
+.legend{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0}
+.legend .sw{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
+/* tables */
+.tbl{overflow-x:auto;margin-top:10px;-webkit-overflow-scrolling:touch}
+table.t{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+table.t th{text-align:left;font-size:12px;color:var(--k60);font-weight:700;padding:8px;border-bottom:1px solid var(--k10);white-space:nowrap;background:var(--white)}
+table.t td{padding:9px 8px;border-bottom:1px solid var(--k10);vertical-align:top}
+table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
+table.t .first{position:sticky;left:0;background:var(--white);z-index:1}
+.cp{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;white-space:nowrap;margin:1px 2px 1px 0}
+.cp.auto{background:var(--cloud);color:var(--k60)}
+.cp.reward{background:#E0F6FA;color:var(--cyan)}
+.cp.code{background:var(--blue-xl);color:var(--blue);font-family:Roboto,sans-serif}
+.cp.draw{background:#F2E8FC;color:var(--violet)}
+.cp.mem{background:var(--blue-xl);color:var(--blue)}
+.cp.all{background:var(--cloud);color:var(--k60)}
+.cp.first{background:#FFEDE3;color:var(--orange)}
+.funnel{font-size:12px;color:var(--k60);margin-top:3px}
+.funnel .z{color:var(--down);font-weight:700}
+.note{font-size:13px;color:var(--k60);margin-top:10px}
+.note p{margin:4px 0}
+.note b{color:var(--navy)}
+/* actions */
+.h2i{display:flex;align-items:center;gap:8px}
+.promo{border:2px solid var(--yellow);border-radius:14px;background:linear-gradient(135deg,rgba(255,233,0,.18),rgba(255,233,0,.04));padding:16px 18px;margin-top:12px}
+.promo .cap{display:inline-block;background:var(--yellow);color:var(--navy);font-weight:900;font-size:12.5px;border-radius:999px;padding:3px 12px}
+.promo .pt{font-size:20px;font-weight:900;margin:10px 0 6px}
+.promo .why{font-size:13.5px;margin:0 0 10px}
+.specs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.spec{background:#fff;border:1px solid var(--k20);border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--k60)}
+.spec b{color:var(--blue)}
+.basis{border-left:3px solid var(--yellow);padding-left:10px;font-size:13px;color:var(--k60);margin-bottom:12px}
+.sayto{background:#fff;border:1.5px dashed var(--blue);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.sayto .t{font-size:12.5px;color:var(--k60)}
+.sayto .c{font-size:14px;font-weight:900;color:var(--blue);word-break:break-word}
+.promo .faq{margin:10px 0 0;font-size:13px}
+.promo .faq a{color:var(--blue);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.draftnote{font-size:12.5px;color:var(--k60);margin-top:8px}
+.obs{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--k10)}
+.obs:last-child{border-bottom:0}
+.obs .od{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
+.obs .ot{font-weight:900}
+.obs p{margin:3px 0;font-size:13.5px}
+.obs .g{color:var(--k60)}
+.obs a{color:var(--blue);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px;min-height:44px}
+footer{text-align:center;font-size:12.5px;color:var(--k60);padding:8px 16px 24px;border-top:1px solid var(--k10);margin-top:6px;word-break:break-all}
+footer a{color:var(--cyan);font-weight:700;text-decoration:none}
+.omit{font-size:13px;color:var(--k60)}
+/* RWD */
+@media (max-width:1079px){.two{gap:10px}}
+@media (max-width:819px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .todos{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr;gap:0}
+  .flow{flex-wrap:wrap}.flow .step{flex:1 1 40%}.flow .arrow{display:none}
+}
+@media (max-width:639px){
+  .wrap{padding:12px 16px}
+  h1{font-size:25px}
+  .head{flex-direction:column-reverse}
+  .logo img{height:22px}
+  .kpi .big{font-size:26px}
+  .chartbox{display:none}.hbars{display:table}details.daily{display:none}
+  .todo .bign{font-size:30px}
+  .todo .bigline{flex-direction:column;align-items:flex-start}
+  .flow{flex-direction:column}.flow .step{flex:1 1 auto;min-width:0}
+  .outside{flex-direction:column;align-items:flex-start}
+  .card{padding:16px}
+  .grad{margin:-16px -16px 12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 1. 頁首：店名、期間、資料時間換成實際值；期間寫「分析區間 … · 比較區間 …」，月報與指定期間寫法見 report-layout.md「頁首」；月報把標題改「月報業績 × 月對月觀察」；降級為近 7 天時不寫比較區間、刪掉第二行說明 -->
+<header class="card">
+  <div class="grad"></div>
+  <div class="head">
+    <div>
+      <h1><span class="store">示範商店</span> 雙週業績 × 即時觀察</h1>
+      <div class="sub">SHOPLINE 訂單分析戰報</div>
+      <div class="muted">分析區間 近 7 天 2026/07/20（一）– 07/26（日）· 比較區間 前 7 天 07/13（一）– 07/19（日）</div>
+      <div class="muted">KPI、會員、優惠、購物金與點數看分析區間並與比較區間比較；業績趨勢、出貨與待辦、回購率看兩段合計 14 天</div>
+      <div class="live"><i></i>即時取自你的 SHOPLINE 訂單與優惠 · 資料時間 07/26（日）14:30</div>
+    </div>
+    <div class="logo">
+      <img src="data:image/webp;base64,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" alt="SHOPLINE AI">
+    </div>
+  </div>
+</header>
+
+<!-- 提示框：只在有需要先讓品牌知道的事時才輸出（測試資料、改用較早的雙週）；沒有就整段刪除 -->
+<div class="notice">
+  <p><b>部分訂單看起來是測試資料：</b>有 5 筆訂單商品名含「測試」，已照常計入；若確認是測試單，建議到後台取消。（提示框範例）</p>
+</div>
+
+<!-- 2. KPI 列：四張卡順序與標籤固定；大數字與下方「成立 N 筆」只算最近那一段（近 7 天／上月／指定期間），膠囊是對前一段的變化；無法比較時膠囊用 class="pill na" 寫「前 7 天無訂單，無法比較」 -->
+<section class="kpis">
+  <div class="kpi main">
+    <div class="lab">成交訂單總額</div>
+    <div class="mini">已扣除已取消 3 筆</div>
+    <div class="big"><span class="cur">NT$</span>946,000</div>
+    <span class="pill up">▲ 14% vs 前 7 天</span>
+  </div>
+  <div class="kpi">
+    <div class="lab">有效訂單數</div>
+    <div class="big">238<span class="unit">筆</span></div>
+    <span class="pill up">▲ 多 21 張 vs 前 7 天</span>
+  </div>
+  <div class="kpi">
+    <div class="lab">每單平均成交總額</div>
+    <div class="big"><span class="cur">NT$</span>3,975</div>
+    <span class="pill up">▲ 4% vs 前 7 天</span>
+  </div>
+  <div class="kpi">
+    <div class="lab">有使用優惠的成交占比</div>
+    <div class="big">23<span class="unit">%</span></div>
+    <span class="pill down">▼ 2pp vs 前 7 天</span>
+  </div>
+</section>
+<div class="logic">
+  <p>近 7 天成立 241 筆，已扣除已取消 3 筆（NT$12,000）</p>
+  <p>計算邏輯：成交訂單總額＝本期成立的網店訂單，且目前未取消的金額加總（快照估算，含未付款，已扣除取消、未扣除退貨）；有效訂單數＝目前未取消的訂單數；每單平均成交總額＝成交訂單總額 ÷ 有效訂單數；有使用優惠的成交占比＝至少套用一檔非回饋類優惠（含購物車加價購）的訂單金額 ÷ 成交訂單總額（不含只套用回饋型優惠的訂單）。數字依目前訂單狀態估算。</p>
+  <p>*AI 運算因時間差可能與 Shoplytics 不同，建議您到 Shoplytics 查看詳細營業數據。</p>
+</div>
+
+<!-- 3. 業績趨勢變化：近 14 天 14 欄、近 7 天 7 欄，每欄一天；月報每欄一週（見 report-layout.md）。柱高 style="height:X%" ＝ 該柱成交總額 ÷ 全期最高的一根（含今天或本週）；
+     前 7 天 class="bar lw"、近 7 天 "bar tw"、峰值日 "bar pk"（數值加 class="val peak"、日期加 ◀ 峰值）、今天 "bar today"、成交總額為 0 用 "bar zero"；週末日期加 class="dl we" -->
+<section class="card">
+  <h2>業績趨勢變化</h2>
+  <div class="muted">近 14 天每日成交總額（淺色＝前 7 天、深色＝近 7 天；峰值日以藍色粗體標示）</div>
+  <div class="chartbox">
+    <!-- 欄數：近 14 天 --days:14;--lw:7;--tw:7；近 7 天 --days:7;--lw:7，只留一個 .wk。
+         月報改用 <div class="bars wbars" style="--days:週數">，不放 .wk；每根 .dl 寫起訖日「7/6–7/12」，首週加 <span class="sub">首週 5 天</span>，
+         末週不滿 7 天加 <span class="sub">末週 1 天</span>（月報沒有今天，不用 "bar today"），最高週用 "bar pk"、"val peak" 與 <span class="pkl">◀ 最高週</span>；週一在上上月 "bar lw"、在上月 "bar tw"。
+         月報週柱的 .chartbox 後面接：<details class="daily"><summary>看每日（61 天，可橫向捲動）</summary><div class="chartbox"><div class="bars flowbars" style="--days:61;--lw:31;--tw:30">
+         <div class="wk">10 月</div><div class="wk">11 月</div>（每天一個 .col，寫法同下）</div></div></details> -->
+    <div class="bars" style="--days:14;--lw:7;--tw:7">
+      <div class="wk">前 7 天</div><div class="wk">近 7 天</div>
+      <div class="col"><div class="val">NT$54,000</div><div class="plot"><div class="bar lw" style="height:59%"></div></div><div class="dl">13 一</div></div>
+      <div class="col"><div class="val">NT$58,000</div><div class="plot"><div class="bar lw" style="height:64%"></div></div><div class="dl">14 二</div></div>
+      <div class="col"><div class="val">NT$61,000</div><div class="plot"><div class="bar lw" style="height:67%"></div></div><div class="dl">15 三</div></div>
+      <div class="col"><div class="val">NT$59,000</div><div class="plot"><div class="bar lw" style="height:65%"></div></div><div class="dl">16 四</div></div>
+      <div class="col"><div class="val">NT$66,000</div><div class="plot"><div class="bar lw" style="height:73%"></div></div><div class="dl">17 五</div></div>
+      <div class="col"><div class="val">NT$73,000</div><div class="plot"><div class="bar lw" style="height:80%"></div></div><div class="dl we">18 六</div></div>
+      <div class="col"><div class="val">NT$75,000</div><div class="plot"><div class="bar lw" style="height:82%"></div></div><div class="dl we">19 日</div></div>
+      <div class="col"><div class="val">NT$62,000</div><div class="plot"><div class="bar tw" style="height:68%"></div></div><div class="dl">20 一</div></div>
+      <div class="col"><div class="val">NT$68,000</div><div class="plot"><div class="bar tw" style="height:75%"></div></div><div class="dl">21 二</div></div>
+      <div class="col"><div class="val">NT$70,000</div><div class="plot"><div class="bar tw" style="height:77%"></div></div><div class="dl">22 三</div></div>
+      <div class="col"><div class="val">NT$74,000</div><div class="plot"><div class="bar tw" style="height:81%"></div></div><div class="dl">23 四</div></div>
+      <div class="col"><div class="val peak">NT$91,000</div><div class="plot"><div class="bar pk" style="height:100%"></div></div><div class="dl">24 五<span class="pkl">◀ 峰值</span></div></div>
+      <div class="col"><div class="val">NT$83,000</div><div class="plot"><div class="bar tw" style="height:91%"></div></div><div class="dl we">25 六</div></div>
+      <div class="col"><div class="val">NT$64,000</div><div class="plot"><div class="bar today" style="height:70%"></div></div><div class="dl we">26 日<span class="pkl" style="color:var(--k60);font-weight:400">今 · 累計至 14:30</span></div></div>
+    </div>
+  </div>
+  <!-- 手機版（小於 640px）自動改顯示這張橫條表；每天一列，填滿寬度＝當天成交總額 ÷ 最高成交總額 -->
+  <table class="hbars">
+    <tr><td>07/13（一）</td><td>前 7 天</td><td class="n">NT$54,000</td><td style="width:35%"><div class="track"><div class="fill" style="width:59%;background:var(--k20)"></div></div></td></tr>
+    <tr><td>07/14（二）</td><td>前 7 天</td><td class="n">NT$58,000</td><td><div class="track"><div class="fill" style="width:64%;background:var(--k20)"></div></div></td></tr>
+    <tr><td>07/15（三）</td><td>前 7 天</td><td class="n">NT$61,000</td><td><div class="track"><div class="fill" style="width:67%;background:var(--k20)"></div></div></td></tr>
+    <tr><td>07/16（四）</td><td>前 7 天</td><td class="n">NT$59,000</td><td><div class="track"><div class="fill" style="width:65%;background:var(--k20)"></div></div></td></tr>
+    <tr><td>07/17（五）</td><td>前 7 天</td><td class="n">NT$66,000</td><td><div class="track"><div class="fill" style="width:73%;background:var(--k20)"></div></div></td></tr>
+    <tr><td><b style="color:var(--orange)">07/18（六）</b></td><td>前 7 天</td><td class="n">NT$73,000</td><td><div class="track"><div class="fill" style="width:80%;background:var(--k20)"></div></div></td></tr>
+    <tr><td><b style="color:var(--orange)">07/19（日）</b></td><td>前 7 天</td><td class="n">NT$75,000</td><td><div class="track"><div class="fill" style="width:82%;background:var(--k20)"></div></div></td></tr>
+    <tr><td>07/20（一）</td><td>近 7 天</td><td class="n">NT$62,000</td><td><div class="track"><div class="fill" style="width:68%"></div></div></td></tr>
+    <tr><td>07/21（二）</td><td>近 7 天</td><td class="n">NT$68,000</td><td><div class="track"><div class="fill" style="width:75%"></div></div></td></tr>
+    <tr><td>07/22（三）</td><td>近 7 天</td><td class="n">NT$70,000</td><td><div class="track"><div class="fill" style="width:77%"></div></div></td></tr>
+    <tr><td>07/23（四）</td><td>近 7 天</td><td class="n">NT$74,000</td><td><div class="track"><div class="fill" style="width:81%"></div></div></td></tr>
+    <tr><td><b>07/24（五）</b> ◀ 峰值</td><td>近 7 天</td><td class="n"><b style="color:var(--blue)">NT$91,000</b></td><td><div class="track"><div class="fill" style="width:100%"></div></div></td></tr>
+    <tr><td><b style="color:var(--orange)">07/25（六）</b></td><td>近 7 天</td><td class="n">NT$83,000</td><td><div class="track"><div class="fill" style="width:91%"></div></div></td></tr>
+    <tr><td><b style="color:var(--orange)">07/26（日）</b> 今 · 累計至 14:30</td><td>近 7 天</td><td class="n">NT$64,000</td><td><div class="track"><div class="fill" style="width:70%;opacity:.5"></div></div></td></tr>
+  </table>
+  <div class="trendfoot">
+    <span>前 7 天（07/13（一）–07/19（日））<b>NT$446,000</b></span>
+    <span>近 7 天（07/20（一）–07/26（日））<b>NT$512,000</b> · 週五到週末最強，平日較弱</span>
+  </div>
+  <div class="insight">洞察：近 7 天成交總額 <b>+15%</b>，高峰集中在週五與週六，平日促銷可補足週一到週三的低點。</div>
+</section>
+
+<!-- 4. 訂單出貨狀態 -->
+<section class="card">
+  <h2>訂單出貨狀態</h2>
+  <!-- 副標寫實際分析的期間；空狀態改用較早雙週時，寫該期間而非「近 14 天」 -->
+  <div class="muted">近 14 天成立 241 筆 · 資料時間 07/26（日）14:30</div>
+  <p class="lead">今天先處理這三件事，依風險高低排序：<b>催款 8 筆</b>（NT$31,200 待入帳）、<b>出貨 30 筆</b>（6 筆已等超過 3 天）、<b>催取貨 6 筆</b>（2 筆快被退回）。</p>
+
+  <!-- 待辦卡：固定三張，不刪卡、不改欄數。某張為 0 筆時，外層改用 class="todo empty"，只留編號、標籤、標題，
+       下面放兩個 div：class="none" 寫「目前沒有需要處理的訂單」，class="muted" 寫「原因：…」（寫法見 fulfillment-logic.md「三張待辦卡」）；
+       例：原因：這段期間沒有超商或門市取貨訂單，所以沒有需要提醒取貨的包裹。 -->
+  <div class="todos">
+    <div class="todo">
+      <div class="top"><span class="dot">1</span><span class="tag">儘快入帳</span></div>
+      <h3>該付未付，去催款</h3>
+      <div class="bigline"><span class="bign">8<small>筆</small></span><span class="sumpill">NT$31,200 待入帳</span></div>
+      <div class="muted">顧客已下單但還沒付款，貨到付款與取貨付款不在此列。</div>
+      <!-- 分布條寬度＝該組筆數 ÷ 三組最大值；逾期列整列加 class="red" -->
+      <div class="dist">
+        <span>今天</span><div class="tr"><div class="fl" style="width:67%"></div></div><span class="c">2</span>
+        <span>1–2 天</span><div class="tr"><div class="fl" style="width:100%"></div></div><span class="c">3</span>
+        <span class="red">3 天以上【逾期】</span><div class="tr"><div class="fl red" style="width:100%"></div></div><span class="c red">3</span>
+      </div>
+      <div class="muted">3 筆已等超過 3 天，建議今天先聯繫。</div>
+      <div class="say">跟 Agent 說：<b>「幫我產出催款名單」</b></div>
+    </div>
+
+    <div class="todo">
+      <div class="top"><span class="dot">2</span><span class="tag">減少客訴</span></div>
+      <h3>該出未出，趕快出貨</h3>
+      <div class="bigline"><span class="bign">30<small>筆</small></span><span class="sumpill">今天已出貨 9 筆</span></div>
+      <div class="muted">近 14 天建立、已付款或貨到付款、仍在備貨中的訂單；今天已出貨也只算近 14 天建立的訂單。</div>
+      <div class="dist">
+        <span>今天</span><div class="tr"><div class="fl" style="width:100%"></div></div><span class="c">12</span>
+        <span>1–2 天</span><div class="tr"><div class="fl" style="width:100%"></div></div><span class="c">12</span>
+        <span class="red">3 天以上【逾期】</span><div class="tr"><div class="fl red" style="width:50%"></div></div><span class="c red">6</span>
+      </div>
+      <div class="muted">3 天以上比7 天前同一時間多 2 筆；另有預購等貨 4 筆，不算逾期。</div>
+      <div class="say">跟 Agent 說：<b>「幫我列出等超過 3 天的待出貨訂單」</b></div>
+    </div>
+
+    <div class="todo">
+      <div class="top"><span class="dot">3</span><span class="tag">減少逆物流成本</span></div>
+      <h3>到店未取，提醒取貨</h3>
+      <div class="bigline"><span class="bign">6<small>筆</small></span><span class="sumpill">7-ELEVEN 4、全家 2</span></div>
+      <div class="muted">包裹已到超商門市但顧客還沒取，超過 7 天未取多半會被退回。</div>
+      <div class="dist">
+        <span>2 天內</span><div class="tr"><div class="fl" style="width:100%"></div></div><span class="c">3</span>
+        <span>3–5 天</span><div class="tr"><div class="fl" style="width:33%"></div></div><span class="c">1</span>
+        <span class="red">超過 5 天【需處理】</span><div class="tr"><div class="fl red" style="width:67%"></div></div><span class="c red">2</span>
+      </div>
+      <div class="muted">2 筆已到店超過 5 天，建議今天提醒取貨。</div>
+      <div class="say">跟 Agent 說：<b>「幫我產出催取貨名單」</b></div>
+    </div>
+  </div>
+
+  <!-- 全貌：四步驟固定；style="flex-grow" ＝ 該步驟筆數（0 筆時用 1 保留可讀寬度）；
+       有待辦的步驟加 class="cur" 與【需處理】；.sbar 的 .a ＝ 主要狀態占比、.b ＝ 子項占比；四步驟加總＋流程外＝成立訂單數 -->
+  <div class="flowhead">
+    <h3>全貌：241 筆訂單走到哪一步</h3>
+    <div class="muted">每筆只算一次，條長約依筆數</div>
+  </div>
+  <div class="flow">
+    <div class="step cur" style="flex-grow:11">
+      <div class="nm"><span class="sdot">1</span>待付款與確認<span class="needs">【需處理】</span></div>
+      <div class="sbar"><div class="a" style="width:73%"></div><div class="b" style="width:27%"></div></div>
+      <div><span class="sn">11</span></div>
+      <div class="sd">待付款 8 · 待確認 3</div>
+    </div>
+    <div class="arrow">›</div>
+    <div class="step cur" style="flex-grow:34">
+      <div class="nm"><span class="sdot">2</span>待出貨<span class="needs">【需處理】</span></div>
+      <div class="sbar"><div class="a" style="width:88%"></div><div class="b" style="width:12%"></div></div>
+      <div><span class="sn">34</span></div>
+      <div class="sd">可出 30 · 預購等貨 4</div>
+    </div>
+    <div class="arrow">›</div>
+    <div class="step cur" style="flex-grow:27">
+      <div class="nm"><span class="sdot">3</span>在途／待取<span class="needs">【需處理】</span></div>
+      <div class="sbar"><div class="a" style="width:78%"></div><div class="b" style="width:22%"></div></div>
+      <div><span class="sn">27</span></div>
+      <div class="sd">在途 21 · 到店未取 6</div>
+    </div>
+    <div class="arrow">›</div>
+    <div class="step" style="flex-grow:166">
+      <div class="nm"><span class="sdot">4</span>已取貨</div>
+      <div class="sbar"><div class="a" style="width:25%"></div><div class="b" style="width:75%"></div></div>
+      <div><span class="sn">166</span></div>
+      <div class="sd">退貨期內 41 · 已完成 125</div>
+    </div>
+  </div>
+
+  <!-- 出貨流程外：「已退款但已出貨 N 筆」為 0 時省略該句 -->
+  <div class="outside">
+    <div class="l">出貨流程外：<span class="minibar"></span><b>3</b> 筆取消／退貨，佔 1.2%</div>
+    <div class="muted">另需處理：付款後取消待退款 1、退貨待收回 1</div>
+  </div>
+  <div class="foot2">平均出貨天數 1.8 天，vs 前 7 天 2.1 天（快 0.3 天）<br>「7 天前同一時間」為近似值</div>
+  <div class="insight">洞察：<b>6 筆待出貨已逾期</b>，比7 天前同一時間多 2 筆，先清逾期單再處理今天新單。</div>
+</section>
+
+<!-- 5 & 6：兩欄並排，窄螢幕自動上下堆疊 -->
+<div class="two">
+  <!-- 5. 商品變化：有前 7 天資料時用竄升／下滑兩段；前 7 天無資料時改用 class="rank" 的當年度熱銷排行（名次、商品、金額、細橫條） -->
+  <section class="card">
+    <h2>商品變化</h2>
+    <div class="muted">近 7 天 vs 前 7 天 銷售金額變化</div>
+    <ol class="rank">
+      <li><div class="row"><span class="no" style="color:var(--up)">▲</span><span class="pn">商品 A</span><span class="amt">NT$96,000</span><span class="pill up">▲ 38%</span></div></li>
+      <li><div class="row"><span class="no" style="color:var(--up)">▲</span><span class="pn">商品 B</span><span class="amt">NT$62,000</span><span class="pill up">▲ 21%</span></div></li>
+      <li><div class="row"><span class="no" style="color:var(--down)">▼</span><span class="pn">商品 C</span><span class="amt">NT$41,000</span><span class="pill down">▼ 22%</span></div></li>
+      <li><div class="row"><span class="no" style="color:var(--down)">▼</span><span class="pn">商品 D</span><span class="amt">NT$28,000</span><span class="pill down">▼ 15%</span></div></li>
+    </ol>
+    <p class="muted">% 為該商品銷售總金額與前 7 天相比的變化（商品小計，未扣整筆訂單折扣、不含運費）</p>
+    <!-- 本期沒有銷售（▼100%）的商品最多列 3 個；超過時在這裡加一行 class="muted" 的小字：另有 N 個商品本期沒有銷售 -->
+    <div class="insight">洞察：<b>商品 C 下滑 22%</b>，可用免運或加購清庫存，受 7 折底線約束。</div>
+  </section>
+
+  <!-- 6. 會員 vs 非會員：比例條 .m 寬度＝會員訂單占比；變化不另開欄，寫在每個數字下方的 .chg 小字（上升加 up、下降加 down，持平或比較區間無資料不加），回購率欄名下標天數；回購率會員與非會員都依顧客 ID 計算，整個群組都沒有顧客 ID 時才寫「—」 -->
+  <section class="card">
+    <h2>會員 vs 非會員</h2>
+    <div class="muted">近 7 天 vs 前 7 天（回購率看兩段合計 14 天）</div>
+    <div class="ratio"><div class="m" style="width:62%"></div></div>
+    <div class="legend"><span><span class="sw" style="background:var(--blue)"></span>會員</span><span class="num">149 筆 · 62%</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--orange)"></span>非會員（訪客）</span><span class="num">92 筆 · 38%</span></div>
+    <div class="tbl">
+      <table class="t" style="min-width:440px">
+        <tr><th class="first">群組</th><th class="n">訂單數</th><th class="n">訂單占比</th><th class="n">成交總額占比</th><th class="n">每單平均</th><th class="n">回購率<div class="chg">14 天</div></th></tr>
+        <tr><td class="first">會員</td><td class="n">149<div class="chg up">多 12 張</div></td><td class="n">62%<div class="chg up">▲ 3pp</div></td><td class="n">70%<div class="chg up">▲ 3pp</div></td><td class="n">NT$4,270<div class="chg up">▲ 5%</div></td><td class="n">8%</td></tr>
+        <tr><td class="first">非會員（訪客）</td><td class="n">92<div class="chg down">少 4 張</div></td><td class="n">38%<div class="chg down">▼ 3pp</div></td><td class="n">30%<div class="chg down">▼ 3pp</div></td><td class="n">NT$2,984<div class="chg down">▼ 2%</div></td><td class="n">3%</td></tr>
+      </table>
+    <p class="muted">小字為 vs 前 7 天的變化</p>
+    </div>
+    <div class="insight">洞察：會員每單平均成交總額比非會員高 <b>43%</b>，把訪客轉成會員是最直接的成長槓桿。</div>
+  </section>
+</div>
+
+<!-- 7. 優惠套用次數統計：欄位固定；優惠方式膠囊 cp auto／reward／code／draw；優惠代碼－輸入代碼用 cp code，優惠代碼－領券中心、優惠代碼－連結發券用 cp draw，分潤活動用 cp auto；對象膠囊 cp all／mem／first，可並列；
+     表格只列分析或比較區間有訂單套用的優惠；領取券有訂單套用時才列入，名稱下加 .funnel 寫「領 N · 用 M（使用率 X%）」；效期在分析區間內的領取券另在表格下方提醒 -->
+<section class="card">
+  <h2>優惠套用次數統計</h2>
+  <div class="muted">近 7 天 vs 前 7 天</div>
+  <div class="tbl">
+    <table class="t">
+      <tr><th class="first">優惠名稱</th><th>優惠方式</th><th>對象</th><th class="n">套用次數</th><th class="n">帶動成交總額</th><th class="n">佔全部訂單</th><th>vs 前 7 天</th></tr>
+      <tr><td class="first">滿額送點數</td><td><span class="cp reward">自動・回饋型</span></td><td><span class="cp mem">會員</span></td><td class="n">61</td><td class="n">NT$243,000</td><td class="n">25%</td><td>多 8 張</td></tr>
+      <tr><td class="first">全店滿千折百</td><td><span class="cp code">優惠代碼－輸入代碼 SUMMER100</span></td><td><span class="cp all">全部</span></td><td class="n">52</td><td class="n">NT$214,000</td><td class="n">22%</td><td>少 3 張</td></tr>
+      <tr><td class="first">會員 95 折</td><td><span class="cp auto">自動套用</span></td><td><span class="cp mem">會員</span></td><td class="n">38</td><td class="n">NT$131,000</td><td class="n">16%</td><td>多 5 張</td></tr>
+      <tr><td class="first">新客首購 9 折</td><td><span class="cp code">優惠代碼－輸入代碼 NEW90</span></td><td><span class="cp first">首購限定</span></td><td class="n">9</td><td class="n">NT$21,000</td><td class="n">4%</td><td>前 7 天未套用</td></tr>
+    </table>
+  </div>
+  <div class="note">
+    <p><b>領取券提醒：</b>效期在分析區間內的領取券共 1 檔。領了沒用 1 檔：週末領取券 NT$150（領 120）。領取與使用為目前累計數（取消會扣回），非本期數字。</p>
+    <p><b>缺口診斷：</b>非會員 92 筆中只有 9 筆用了首購優惠。<b>檢查重複：</b>店內已有 1 檔首購優惠，先診斷再考慮新檔。</p>
+    <p>逐檔帶動成交總額會重複計入，各列加總可大於整體。</p>
+  </div>
+  <div class="insight">洞察：<b>週末領取券 120 張 0 使用</b>，問題在「用」不在「發」，先診斷門檻與效期。</div>
+</section>
+
+<!-- 8. 購物金與點數：兩列固定；欄位不存在時整區刪除 -->
+<section class="card">
+  <h2>購物金與點數折抵統計</h2>
+  <div class="muted">近 7 天 vs 前 7 天</div>
+  <div class="tbl">
+    <table class="t">
+      <tr><th class="first">類型</th><th class="n">使用訂單</th><th class="n">每單平均成交總額</th><th class="n">折抵金額</th><th class="n">每張訂單平均折抵</th><th class="n">佔全部訂單</th><th>vs 前 7 天</th></tr>
+      <tr><td class="first">會員點數折抵</td><td class="n">18</td><td class="n">NT$4,120</td><td class="n">NT$5,400</td><td class="n">NT$300</td><td class="n">8%</td><td>多 3 張 · 折抵 ▲20%</td></tr>
+      <tr><td class="first">購物金折抵</td><td class="n">11</td><td class="n">NT$3,960</td><td class="n">NT$2,200</td><td class="n">NT$200</td><td class="n">5%</td><td>前 7 天未使用</td></tr>
+    </table>
+  </div>
+  <div class="note">此為兌換情形，與成交訂單總額的計算無關。熟客回饋建議用點數或集點加倍，而不是現金折抵。</div>
+  <div class="insight">洞察：使用點數的訂單，每單平均成交總額 <b>高於整體 7%</b>，點數加倍適合作為熟客回饋。</div>
+</section>
+
+<!-- 9. 即時觀察 & 建議行動：第一張固定為促銷提案卡（每個提案都和既有優惠重複時改為「先檢視既有優惠」卡，同一個外框，標題改「最建議的一手 · 先檢視既有優惠」，不放建立草稿的指令，見 report-layout.md「9a 的替代」），其後 2–3 則觀察；
+     觀察圓點顏色：會員 --blue、非會員 --orange、促銷 --yellow、資料觀察 --violet、下滑 --down、其他 --cyan；
+     MCP 做不到的建議才附 FAQ 連結（.obs a） -->
+<section class="card">
+  <div class="h2i">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0066FF" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z"/></svg>
+    <h2 style="margin:0">即時觀察 &amp; 建議行動</h2>
+  </div>
+
+  <div class="promo">
+    <span class="cap">最建議的一手 · 跟 Agent 說一聲就幫你建</span>
+    <div class="pt">拉新客 88 折</div>
+    <p class="why">為什麼：非會員占 38% 但只有 9 筆用了首購優惠，新客轉換還有空間。</p>
+    <div class="specs">
+      <span class="spec">類型 <b>全店 88 折</b></span>
+      <span class="spec">對象 <b>所有顧客</b></span>
+      <span class="spec">門檻 <b>滿 NT$1,000</b></span>
+      <span class="spec">每人限用 <b>需到後台設定</b></span>
+      <span class="spec">期間 <b>07/27（一）– 08/09（日）</b></span>
+      <span class="spec">代碼 <b>NEW88</b></span>
+    </div>
+    <div class="basis">折扣依據：依過去一年 18 檔優惠校準，常用 85–9 折，套用率最高的是 9 折代碼券，故建議 88 折；折扣底線 7 折。訂單資料不含成本，無法判斷是否影響毛利。</div>
+    <div class="sayto">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0066FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      <div><div class="t">跟 Agent 說這句話</div><div class="c">「幫我建立『拉新客 88 折』的優惠草稿」</div></div>
+    </div>
+    <p class="faq"><a href="https://support.shoplineapp.com/hc/zh-tw" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0066FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>後台設定說明：（首購限定設定的 FAQ 標題；部分可做時才放）</a></p>
+    <div class="draftnote"><b style="color:var(--down)">注意：這張草稿建立後對所有顧客有效、每人不限次數。</b>發布前務必到後台設定首購限定與每人限用次數。我會先複述參數，你確認後只建立草稿，到後台審核後才會上架，不會直接開跑。</div>
+  </div>
+
+  <div class="obs">
+    <span class="od" style="background:var(--down)"></span>
+    <div>
+      <div class="ot">商品 C 連兩週下滑</div>
+      <p class="g">近 7 天 NT$41,000，比前 7 天少 22%，是下滑最多的商品。</p>
+      <p><b>建議：</b>用滿額免運或加購價清庫存。加購價此類型 MCP 目前無法建立，需在後台設定。</p>
+      <p><a href="https://support.shoplineapp.com/hc/zh-tw" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0066FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>（FAQ 標題；網址取自 shopline_search_faqs，只接受 https://support.shoplineapp.com/ 開頭）</a></p>
+      <p>跟 Agent 說：<b style="color:var(--blue)">「幫我建立滿 NT$1,500 免運的優惠草稿」</b></p>
+    </div>
+  </div>
+  <div class="obs">
+    <span class="od" style="background:var(--blue)"></span>
+    <div>
+      <div class="ot">會員回購率只有 8%</div>
+      <p class="g">會員每單平均成交總額高，但兩週內再次下單的會員不多。</p>
+      <p><b>建議：</b>已回購的會員改用點數加倍回饋，而不是現金折抵。點數活動此類型 MCP 目前無法建立，需在後台設定。</p>
+      <p>跟 Agent 說：<b style="color:var(--blue)">「幫我找點數回饋活動的後台設定教學」</b></p>
+      <p class="g">也可以請我幫你設個提醒盯這件事。</p>
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- 10. 頁尾：文字固定 -->
+<footer>AI 產出及執行結果可能有錯誤或與示範不同，採用或執行前請自行核對及審查。相關免責及責任限制，詳見『SHOPLINE Skill 使用及免責聲明』（<a href="https://developers.shoplineapp.com/d/about/skillterms" target="_blank" rel="noopener">https://developers.shoplineapp.com/d/about/skillterms</a> ）。</footer>
+</body>
+</html>
